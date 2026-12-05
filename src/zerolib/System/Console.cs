@@ -43,10 +43,15 @@ namespace System
 
     public static unsafe partial class Console
     {
-        public static void WriteLine(string s)
+        public static void Write(string s)
         {
             for (int i = 0; i < s.Length; i++)
                 Console.Write(s[i]);
+        }
+
+        public static void WriteLine(string s)
+        {
+            Write(s);
 #if WINDOWS || UEFI
             Console.Write('\r');
 #endif
