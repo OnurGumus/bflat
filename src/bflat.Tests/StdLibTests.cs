@@ -41,8 +41,8 @@ unsafe class Program
         }
 
         /// <summary>
-        /// The release build must not pay for the lifetime checks: allocating from a parent
-        /// while a rental is live is undetected, and the program runs to completion.
+        /// The release build must not pay for the lifetime checks: allocating from an arena
+        /// while a checkpoint over it is live is undetected, and the program runs to completion.
         /// </summary>
         [Fact]
         public void ArenaChecksAreOffByDefault()
@@ -69,8 +69,8 @@ unsafe class Program
     static void Main()
     {
         using var arena = Arena.Create();
-        var rental = arena.Rent();
-        *arena.Alloc<long>() = 1;   // allocating from the parent while a rental is live
+        var checkpoint = arena.Checkpoint();
+        *arena.Alloc<long>() = 1;   // allocating from the arena while a checkpoint over it is live
         Console.WriteLine(""done"");
     }
 }";
