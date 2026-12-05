@@ -531,8 +531,19 @@ internal class BuildCommand : CommandBase
             compilationRoots.Add(new MainMethodRootProvider(compiledAssembly, initializerList, generateLibraryAndModuleInitializers: true));
         }
 
+        // Zero mode: the Rhp* helpers among the system module's exports are
+        // compiled in only when the code calls them (ZeroHelperExports); the
+        // scanner still starts from all of them.
+        UnmanagedEntryPointsRootProvider systemExports = null;
         if (compiledAssembly != typeSystemContext.SystemModule)
-            compilationRoots.Add(new UnmanagedEntryPointsRootProvider((EcmaModule)typeSystemContext.SystemModule, hidden: true));
+        {
+            systemExports = new UnmanagedEntryPointsRootProvider((EcmaModule)typeSystemContext.SystemModule, hidden: true);
+            compilationRoots.Add(systemExports);
+        }
+        Dictionary<string, MethodDesc> zeroHelpers = systemExports != null && stdlib != StandardLibType.DotNet
+            ? ZeroHelperExports.Find(systemExports) : new Dictionary<string, MethodDesc>();
+        if (targetOS != TargetOS.Linux)
+            ZeroHelperExports.KeepDispatchResolver(zeroHelpers);
         compilationGroup = new SingleFileCompilationModuleGroup();
 
         if (nativeLib)
@@ -742,6 +753,8 @@ internal class BuildCommand : CommandBase
         
         compilationRoots.Add(metadataManager);
         compilationRoots.Add(interopStubManager);
+        if (zeroHelpers.Count > 0)
+            compilationRoots[compilationRoots.IndexOf(systemExports)] = new ZeroHelperExports.WithoutHelpers(systemExports, zeroHelpers);
         builder
             .UseInstructionSetSupport(instructionSetSupport)
             .UseMethodBodyFolding(foldMethodBodies ? MethodBodyFoldingMode.All : MethodBodyFoldingMode.None)
@@ -812,6 +825,8 @@ internal class BuildCommand : CommandBase
         }
 
         ICompilation compilation = builder.ToCompilation();
+        if (zeroHelpers.Count > 0)
+            ZeroHelperExports.Install((ILCompiler.Compilation)compilation, zeroHelpers);
 
         if (logger.IsVerbose)
             logger.LogMessage("Generating native code");
