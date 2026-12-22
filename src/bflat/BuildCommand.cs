@@ -643,6 +643,7 @@ internal class BuildCommand : CommandBase
         IReadOnlyDictionary<ModuleDesc, IReadOnlySet<string>> resourceBlocks = default;
 
         SubstitutionProvider substitutionProvider = new SubstitutionProvider(logger, featureSwitches, substitutions);
+        ilProvider = CompilerCacheILProvider.Create(ilProvider, typeSystemContext.SystemModule);
         ILProvider unsubstitutedILProvider = ilProvider;
         ilProvider = new SubstitutedILProvider(ilProvider, substitutionProvider, new DevirtualizationManager());
 
